@@ -1,0 +1,14 @@
+[
+ {"t":"BBSE3","n":"BB Seguridade"},
+ {"t":"BBAS3","n":"Banco do Brasil"},
+ {"t":"KLBN11","n":"Klabin"},
+ {"t":"VALE3","n":"Vale"},
+ {"t":"ITSA4","n":"Itaúsa"},
+ {"t":"SAPR11","n":"Sanepar"},
+ {"t":"TAEE11","n":"Taesa"},
+ {"t":"WEGE3","n":"WEG"},
+ {"t":"AAPL34","n":"Apple","origem":"AAPL"},
+ {"t":"NVDC34","n":"Nvidia","origem":"NVDA"},
+ {"t":"VISA34","n":"Visa","origem":"V"},
+ {"t":"AMZO34","n":"Amazon","origem":"AMZN"}
+]
