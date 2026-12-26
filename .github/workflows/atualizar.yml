@@ -2,9 +2,11 @@ name: Atualizar dados
 on:
   workflow_dispatch:
   schedule:
-    - cron: "7,37 13-20 * * 1-5"
+    - cron: "4,19,34,49 13-20 * * 1-5"
     - cron: "30 22 * * 1-5"
     - cron: "0 12 * * 6"
+  issues:
+    types: [opened]
   push:
     branches: [main]
     paths: ["atualizar.py", "ativos.json", ".github/workflows/atualizar.yml"]
@@ -15,6 +17,7 @@ permissions:
 concurrency: atualizar
 jobs:
   atualizar:
+    if: github.event_name != 'issues' || (github.event.issue.user.login == github.repository_owner && (startsWith(github.event.issue.title, 'Adicionar:') || startsWith(github.event.issue.title, 'Remover:')))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +34,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dados.json
+          git add dados.json ativos.json
           git diff --cached --quiet && exit 0
           git commit -m "Atualiza dados"
           git pull --rebase
