@@ -1,5 +1,5 @@
 """Busca preços e fundamentos (Yahoo Finance), calcula indicadores, grava dados.json e cria alertas."""
-import json, math, os, sys, urllib.request
+import json, math, os, re, sys, urllib.request
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import pandas as pd
@@ -10,7 +10,8 @@ SP = ZoneInfo("America/Sao_Paulo")
 K_BR, G_BR = 0.15, 0.05     # retorno exigido e crescimento dos dividendos (Brasil)
 MARGEM = 0.15               # margem de segurança
 Y_PADRAO = 6.12             # juro Moody's Aaa em 23/12/2026 (%), usado se o FRED falhar
-G_EXT = {"AAPL": 8, "NVDA": 15, "V": 10, "AMZN": 12}  # crescimento anual assumido (%)
+DY_FII = 0.10               # rendimento anual exigido dos FIIs
+G_EXT = {"MSFT": 12, "AAPL": 8, "NVDA": 15, "V": 10, "AMZN": 12}  # crescimento anual assumido (%)
 
 def teto_brasil(dpa):
     """Gordon: D x (1+g) / (k-g), com margem de segurança."""
@@ -19,6 +20,12 @@ def teto_brasil(dpa):
 def teto_exterior(lpa, g, y):
     """Graham revisada: LPA x (8,5+2g) x 4,4/Y, com margem de segurança."""
     return None if not lpa or lpa <= 0 else lpa * (8.5 + 2 * g) * 4.4 / y * (1 - MARGEM)
+
+def teto_fii(dpa, vpa=None):
+    """Menor valor entre dividendos 12m / rendimento exigido e o valor patrimonial."""
+    if not dpa or dpa <= 0:
+        return None
+    return min(dpa / DY_FII, vpa) if vpa else dpa / DY_FII
 
 def juro_aaa():
     try:
@@ -38,7 +45,7 @@ def avaliar(r):
     barato = teto is not None and r["preco"] <= teto
     tecnico = r["sinal"] in ("entrada", "atencao")
     if teto is None:
-        motivo = "sem dados para calcular o preço máximo"
+        motivo = "ETF não tem cálculo automático" if r.get("tipo") == "etf" else "sem dados para calcular o preço máximo"
     elif not barato:
         motivo = "preço acima do máximo"
     elif not tecnico:
@@ -166,6 +173,7 @@ def baixar(a, agora, y):
     w = semanal(df, agora)
     r = {
         "t": a["t"], "n": a["n"], "bdr": "origem" in a,
+        "tipo": a.get("tipo") or ("bdr" if "origem" in a else "acao"),
         "data": df.index[-1].strftime("%d/%m/%Y"), "preco": float(df.Close.iloc[-1]),
         "var": float(df.Close.iloc[-1] / df.Close.iloc[-2] - 1) if len(df) > 1 else None,
         "diario": bloco(df), "semanal": bloco(w), "sinal": sinal(w),
@@ -180,8 +188,25 @@ def baixar(a, agora, y):
         dy = None
         if preco_base:
             dy = float(div[div.index >= pd.Timestamp.now(tz=div.index.tz) - timedelta(days=365)].sum()) / preco_base if len(div) else 0.0
-        r["fund"] = fundamentos(info, dy, "origem" in a)
-        if "origem" in a:
+        if a["n"] == a["t"]:
+            r["n"] = info.get("shortName") or info.get("longName") or a["t"]
+        if r["tipo"] in ("acao", "bdr"):
+            r["fund"] = fundamentos(info, dy, "origem" in a)
+        if r["tipo"] == "etf":
+            pass
+        elif r["tipo"] == "fii":
+            preco_base = preco_base or r["preco"]
+            pagos = div[div.index >= pd.Timestamp.now(tz=div.index.tz) - timedelta(days=365)] if len(div) else div
+            dpa = float(pagos.sum()) if len(div) else None
+            vpa = num(info.get("bookValue"))
+            if not vpa or not 0.5 < r["preco"] / vpa < 1.8:  # descarta valor patrimonial implausível
+                vpa = None
+            r["dpa"], r["dy"] = dpa, (dpa / r["preco"] if dpa else None)
+            r["pvp"] = r["preco"] / vpa if vpa else None
+            r["teto"] = teto_fii(dpa, vpa)
+            if r["teto"]:
+                r["conta"] = f"FII: menor entre R$ {dpa:.2f} / {DY_FII:.2f}" + (f" e valor patrimonial R$ {vpa:.2f}" if vpa else ". Valor patrimonial indisponível")
+        elif "origem" in a:
             lpa, g = num(info.get("trailingEps")), a.get("g", G_EXT.get(a["origem"], 8))
             teto_us = teto_exterior(lpa, g, y)
             if teto_us and preco_base:  # converte pela relação entre o BDR e a ação original
@@ -228,9 +253,48 @@ def alertar(ativos):
             github("POST", f"/issues/{n}/comments", {"body": "Esperar para aportar. " + texto})
             github("PATCH", f"/issues/{n}", {"state": "closed"})
 
+def pedidos():
+    """Pedidos abertos pelo dono do repositório: 'Adicionar: XXXX3' ou 'Remover: XXXX3'."""
+    if not os.environ.get("GITHUB_TOKEN"):
+        return []
+    dono = os.environ["GITHUB_REPOSITORY"].split("/")[0].lower()
+    saida = []
+    for i in reversed(github("GET", "/issues?state=open&per_page=100")):
+        m = re.fullmatch(r"(Adicionar|Remover): ([A-Z0-9]{4}\d{1,2})", i["title"].strip())
+        if m and i["user"]["login"].lower() == dono and "pull_request" not in i:
+            saida.append((i["number"], m[1], m[2], i.get("body") or ""))
+    return saida
+
+def aplicar(lista, fila):
+    for _, acao, t, corpo in fila:
+        if acao == "Remover":
+            lista = [a for a in lista if a["t"] != t]
+        elif all(a["t"] != t for a in lista):
+            tipo = re.search(r"tipo=(acao|bdr|fii|etf)", corpo)
+            novo = {"t": t, "n": t, "tipo": tipo[1] if tipo else "acao"}
+            origem = re.search(r"origem=([A-Z.\-]{1,8})", corpo)
+            if novo["tipo"] == "bdr" and origem:
+                novo["origem"] = origem[1]
+            lista.append(novo)
+    return lista
+
+def responder(fila, obtidos):
+    for numero, acao, t, _ in fila:
+        ok = acao == "Remover" or t in obtidos
+        texto = ("Removido." if acao == "Remover" else "Adicionado." if ok
+                 else "Não encontrei cotações para esse código. Confira e peça de novo.")
+        github("POST", f"/issues/{numero}/comments", {"body": texto})
+        github("PATCH", f"/issues/{numero}", {"state": "closed"})
+
 def main():
     agora = datetime.now(SP)
     lista = json.load(open("ativos.json", encoding="utf-8"))
+    try:
+        fila = pedidos()
+    except Exception as e:
+        print("Pedidos não lidos:", e)
+        fila = []
+    lista = aplicar(lista, fila)
     try:
         antigos = {a["t"]: a for a in json.load(open("dados.json", encoding="utf-8"))["ativos"]}
     except (OSError, ValueError, KeyError):
@@ -247,6 +311,12 @@ def main():
                 saida.append({**antigos[a["t"]], "antigo": True})
     if len(falhas) == len(lista):
         sys.exit("Nenhum ativo atualizado. dados.json não foi alterado.")
+    obtidos = {a["t"] for a in saida}
+    if fila:  # guarda a lista nova; código sem cotação não entra
+        novos = {p[2] for p in fila if p[1] == "Adicionar"}
+        lista = [a for a in lista if a["t"] not in novos or a["t"] in obtidos]
+        with open("ativos.json", "w", encoding="utf-8") as f:
+            f.write("[\n" + ",\n".join(" " + json.dumps(a, ensure_ascii=False) for a in lista) + "\n]\n")
     with open("dados.json", "w", encoding="utf-8") as f:
         json.dump({"atualizado": agora.strftime("%d/%m/%Y %H:%M"), "falhas": falhas, "juro": y, "juroData": y_data, "ativos": saida},
                   f, ensure_ascii=False, allow_nan=False)
@@ -254,6 +324,8 @@ def main():
         alertar(saida)
     except Exception as e:
         print("Alertas não enviados:", e)
+    if fila:
+        responder(fila, obtidos)
 
 if __name__ == "__main__":
     main()
