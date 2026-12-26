@@ -1,48 +1,118 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1220"><title>Invest Watch</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Invest Watch">
+<title>Invest Watch</title>
 <style>
-:root{color-scheme:dark;--bg:#09111f;--panel:#111d30;--panel2:#182840;--line:#2b3d58;--txt:#edf4ff;--muted:#9babc0;--green:#64d6aa;--red:#ff8585;--gold:#f3ca75;--blue:#8ab8ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.app{max-width:900px;margin:auto;padding:16px 14px 100px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:10px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#168d76,#315da8);display:grid;place-items:center;font-weight:900}.brand h1{font-size:17px;letter-spacing:1.2px;margin:0}.brand small,.muted,.company,.source{color:var(--muted)}.brand small{font-size:10px}.tag,.chip{border:1px solid var(--line);border-radius:30px;padding:5px 9px;font-size:10px;color:var(--gold);background:#282316}.intro{margin:22px 0 14px}.intro h2{font-size:25px;margin:0 0 4px}.intro p{margin:0;color:var(--muted);font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:15px 0}.stat,.panel,.asset{background:var(--panel);border:1px solid var(--line);border-radius:14px}.stat{padding:11px}.stat small{display:block;color:var(--muted);font-size:10px}.stat b{display:block;font-size:20px;margin-top:4px}.stat em{font-style:normal;color:var(--muted);font-size:10px}.head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:20px 0 10px}.head h3{font-size:15px;margin:0}.muted{font-size:11px}.toolbar{display:flex;gap:8px;margin-bottom:10px}.toolbar input,.toolbar select{min-height:44px;min-width:0;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--txt);padding:10px 12px;font:inherit}.toolbar input{flex:1}.assetlist{display:grid;grid-template-columns:1fr;gap:8px}.asset{width:100%;min-height:70px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none}.asset:active,.asset:focus-visible{background:var(--panel2);outline:2px solid var(--blue);outline-offset:1px}.ticker{font-weight:850;font-size:14px;display:block}.company{display:block;font-size:11px}.right{text-align:right;flex-shrink:0}.price{font-size:14px;font-weight:800;display:block}.change{font-size:10px;display:block}.positive{color:var(--green)}.negative{color:var(--red)}.page{display:none}.page.active{display:block}.back,.action{border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:10px;padding:11px 13px;min-height:44px;font:inherit;cursor:pointer;touch-action:manipulation}.back{margin:15px 0}.quotehero{padding:16px;margin-top:8px}.quotehero h2{font-size:19px;margin:0}.bigprice{font-size:30px;font-weight:850;margin:8px 0 2px}.chips{display:flex;gap:7px;flex-wrap:wrap}.chip{background:var(--panel2);color:var(--muted);border-color:var(--line)}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.metric{background:var(--panel2);padding:12px;border-radius:11px}.metric small{display:block;color:var(--muted);font-size:10px}.metric b{font-size:16px}.section{padding:14px;margin-top:10px}.section h3{font-size:14px;margin:0 0 10px}.rows{display:grid;grid-template-columns:1fr auto;gap:9px;font-size:12px}.rows span:nth-child(odd){color:var(--muted)}.notice{margin-top:12px;padding:11px;border-radius:10px;background:#282316;border:1px solid #5e4e2c;color:#e9d7a9;font-size:11px}.source{font-size:10px;margin-top:10px}.source a{color:var(--blue)}.empty{padding:22px;text-align:center;color:var(--muted);font-size:12px;background:var(--panel);border:1px dashed var(--line);border-radius:12px}.nav{position:fixed;bottom:0;left:0;right:0;background:#0b1525f5;border-top:1px solid var(--line);padding:7px 8px calc(7px + env(safe-area-inset-bottom));z-index:10}.navin{max-width:600px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}.nav button{border:0;background:transparent;color:var(--muted);padding:7px 2px;min-height:48px;font:inherit;font-size:10px;cursor:pointer;touch-action:manipulation}.nav button.active{color:var(--green)}.nav i{font-style:normal;display:block;font-size:18px}.footer{text-align:center;color:#71849e;font-size:10px;margin:22px 0}.hidden{display:none!important}@media(min-width:650px){.assetlist{grid-template-columns:repeat(2,minmax(0,1fr))}.app{padding-top:24px}}
-</style></head>
-<body><div class="app">
-<header class="top"><div class="brand"><div class="logo">IW</div><div><h1>INVEST WATCH</h1><small>MONITORAMENTO DA CARTEIRA</small></div></div><span class="tag">VERSÃO 0.3</span></header>
-<main>
-<section id="portfolio" class="page active"><div class="intro"><h2>Minha carteira</h2><p>12 ativos · navegação e busca corrigidas</p></div>
-<div class="stats"><div class="stat"><small>Ativos</small><b>12</b><em>8 Brasil · 4 BDRs</em></div><div class="stat"><small>Mercados</small><b>2</b><em>B3 e BDRs</em></div><div class="stat"><small>Indicadores</small><b>Em validação</b><em>Sem sinais fictícios</em></div></div>
-<div class="head"><h3>Ativos monitorados</h3><span class="muted">Toque em qualquer ativo</span></div>
-<div class="toolbar"><input id="search" type="search" autocomplete="off" placeholder="Buscar ticker ou empresa" aria-label="Buscar ticker ou empresa"><select id="filter" aria-label="Filtrar mercado"><option value="all">Todos</option><option value="BR">Brasil</option><option value="BDR">BDRs</option></select></div>
-<div id="resultCount" class="muted" aria-live="polite" style="margin:0 0 8px"></div><div class="assetlist" id="assetList"></div>
-<div class="notice">Esta versão valida a navegação e a busca. As cotações e fundamentos anteriores não foram reaproveitados como dados confirmados. A integração de mercado será feita depois, com fonte e horário identificados.</div></section>
-<section id="detailPage" class="page"><button class="back" id="back" type="button">← Voltar à carteira</button><div id="detailContent" aria-live="polite"></div></section>
-<section id="radar" class="page"><div class="intro"><h2>Radar técnico</h2><p>Critério: Estocástico Lento semanal abaixo de 20.</p></div><div class="panel section"><b>Configuração preparada</b><p class="muted">O radar será ativado após integrar o histórico OHLC de cada ativo e validar os cálculos.</p></div></section>
-<section id="alerts" class="page"><div class="intro"><h2>Alertas</h2><p>Regras do monitoramento.</p></div><div class="panel section"><b>Estocástico Lento semanal abaixo de 20</b><p class="muted">Regra definida. A automação depende da conexão com os dados históricos e o servidor.</p></div></section>
-<section id="settings" class="page"><div class="intro"><h2>Configurações</h2><p>Parâmetros definidos para o monitoramento.</p></div><div class="panel section"><div class="rows"><span>RSI</span><b>14</b><span>Estocástico lento</span><b>14, 3, 3</b><span>Médias móveis</span><b>21 / 50 / 200</b><span>Períodos</span><b>Diário e semanal</b><span>Moedas</span><b>Original + BRL</b></div></div></section>
-</main><div class="footer">INVEST WATCH · PROTÓTIPO FUNCIONAL DE INTERFACE · SEM COTAÇÕES CONECTADAS</div></div>
-<nav class="nav" aria-label="Navegação principal"><div class="navin"><button type="button" class="active" data-page="portfolio"><i>▦</i>Carteira</button><button type="button" data-page="radar"><i>◎</i>Radar</button><button type="button" data-page="alerts"><i>♧</i>Alertas</button><button type="button" data-page="settings"><i>⚙</i>Ajustes</button></div></nav>
+:root{--bg:#0f1720;--card:#1a2533;--tx:#e8eef5;--mu:#93a4b8;--ok:#35c48b;--al:#f2b84b;--no:#ef6b6b;--az:#5aa9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:16px 16px 90px}h1{font-size:22px;margin:4px 0}h2{font-size:17px}
+.mu{color:var(--mu);font-size:13px}button,input,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid #2c3b4f;border-radius:10px;padding:10px}
+button{cursor:pointer}button.on{border-color:var(--az);color:var(--az)}input,select{width:100%}#q{margin:8px 0}
+.item{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;margin:8px 0;padding:14px}
+.tag{display:inline-block;font-size:12px;border:1px solid currentColor;border-radius:20px;padding:2px 8px;color:var(--mu)}
+.ok{color:var(--ok)}.al{color:var(--al)}.no{color:var(--no)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.box{background:var(--card);border-radius:10px;padding:10px;overflow-wrap:anywhere}.box b{display:block}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}nav button{flex:1;border:0}
+svg{width:100%;background:var(--card);border-radius:10px;margin-top:8px}
+</style>
+</head>
+<body>
+<main id="app">Carregando…</main>
+<nav>
+<button data-aba="carteira">Carteira</button><button data-aba="radar">Radar</button><button data-aba="alertas">Alertas</button><button data-aba="ajuda">Ajuda</button>
+</nav>
 <script>
-'use strict';
-const assets=[
-{t:'AAPL34',n:'Apple',m:'BDR',kind:'BDR de ação estrangeira'},
-{t:'BBSE3',n:'BB Seguridade',m:'BR',kind:'Ação brasileira'},
-{t:'BBAS3',n:'Banco do Brasil',m:'BR',kind:'Ação brasileira'},
-{t:'KLBN11',n:'Klabin',m:'BR',kind:'Unit brasileira'},
-{t:'NVDC34',n:'Nvidia',m:'BDR',kind:'BDR de ação estrangeira'},
-{t:'VISA34',n:'Visa',m:'BDR',kind:'BDR de ação estrangeira'},
-{t:'VALE3',n:'Vale',m:'BR',kind:'Ação brasileira'},
-{t:'ITSA4',n:'Itaúsa',m:'BR',kind:'Ação brasileira'},
-{t:'SAPR11',n:'Sanepar',m:'BR',kind:'Unit brasileira'},
-{t:'TAEE11',n:'Taesa',m:'BR',kind:'Unit brasileira'},
-{t:'WEGE3',n:'WEG',m:'BR',kind:'Ação brasileira'},
-{t:'AMZO34',n:'Amazon',m:'BDR',kind:'BDR de ação estrangeira'}
-];
-const $=id=>document.getElementById(id);let currentPage='portfolio';
-function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim()}
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));currentPage=id;window.scrollTo(0,0)}
-function renderAssets(){const q=norm($('search').value),f=$('filter').value;const filtered=assets.filter(a=>(f==='all'||a.m===f)&&(!q||norm(a.t+' '+a.n+' '+a.kind).includes(q)));$('resultCount').textContent=`${filtered.length} de ${assets.length} ativos`;const list=$('assetList');list.replaceChildren();if(!filtered.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='Nenhum ativo encontrado. Confira o código ou nome digitado.';list.appendChild(empty);return}filtered.forEach(a=>{const btn=document.createElement('button');btn.type='button';btn.className='asset';btn.dataset.ticker=a.t;btn.setAttribute('aria-label',`Abrir ${a.t}, ${a.n}`);const left=document.createElement('span');const ticker=document.createElement('span');ticker.className='ticker';ticker.textContent=a.t;const company=document.createElement('span');company.className='company';company.textContent=`${a.n} · ${a.m==='BR'?'Brasil':'BDR'}`;left.append(ticker,company);const right=document.createElement('span');right.className='right';const label=document.createElement('span');label.className='price';label.textContent='Cotação não conectada';const status=document.createElement('span');status.className='change muted';status.textContent='Abrir detalhes →';right.append(label,status);btn.append(left,right);list.appendChild(btn)})}
-function showAsset(t){const a=assets.find(x=>x.t===t);if(!a)return;const wrap=$('detailContent');wrap.replaceChildren();const hero=document.createElement('div');hero.className='panel quotehero';hero.innerHTML=`<h2>${a.t} · ${a.n}</h2><div class="bigprice">Cotação pendente</div><div class="chips"><span class="chip">${a.kind}</span><span class="chip">Aguardando fonte de dados</span></div>`;const fundamentals=document.createElement('div');fundamentals.className='panel section';fundamentals.innerHTML='<h3>Indicadores fundamentalistas</h3><div class="grid2"><div class="metric"><small>P/L</small><b>—</b></div><div class="metric"><small>P/VP</small><b>—</b></div><div class="metric"><small>Dividend yield</small><b>—</b></div><div class="metric"><small>ROE</small><b>—</b></div></div><p class="muted">Ainda não conectado a uma fonte validada. Os campos serão preenchidos com período de referência e origem identificados.</p>';const technical=document.createElement('div');technical.className='panel section';technical.innerHTML='<h3>Análise técnica</h3><div class="rows"><span>RSI 14</span><b>Aguardando histórico</b><span>Estocástico lento 14,3,3</span><b>Aguardando histórico</b><span>Médias móveis 21 / 50 / 200</span><b>Aguardando histórico</b><span>Tendência diária e semanal</span><b>Aguardando histórico</b></div><div class="notice">Não calculamos indicadores sem histórico suficiente de preços. Nenhum sinal de compra ou venda será inventado.</div>';wrap.append(hero,fundamentals,technical);showPage('detailPage')}
-$('assetList').addEventListener('click',e=>{const btn=e.target.closest('button[data-ticker]');if(btn)showAsset(btn.dataset.ticker)});
-$('search').addEventListener('input',renderAssets);$('filter').addEventListener('change',renderAssets);$('back').addEventListener('click',()=>showPage('portfolio'));
-document.querySelector('.navin').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b)showPage(b.dataset.page)});
-renderAssets();
-</script></body></html>
+let D=null,aba="carteira",sel=null,busca="",filtro="todos",tempo="semanal";
+const app=document.getElementById("app");
+const ler=()=>{try{return JSON.parse(localStorage.getItem("iw"))||{}}catch(e){return{}}};
+let meu=ler();
+const gravar=(t,c,v)=>{meu[t]={...meu[t],[c]:v};try{localStorage.setItem("iw",JSON.stringify(meu))}catch(e){}};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const n=(v,d=2)=>v==null?"—":v.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const rs=v=>v==null?"—":"R$ "+n(v);
+const pc=v=>v==null?"—":n(v*100,1)+"%";
+function classe(a){
+  const f=a.fund&&a.fund.score>=70&&a.fund.cobertura>=60, t=a.sinal==="entrada";
+  if(f&&t)return["Fundamentos + Técnica","ok"];
+  if(f)return["Somente fundamentos","al"];
+  if(t)return["Somente técnica","al"];
+  if(a.sinal==="atencao")return["Atenção: sobrevendido","no"];
+  return["Monitorando",""];
+}
+const noPreco=a=>{const p=+(meu[a.t]||{}).alvo;return p>0&&a.preco<=p};
+function linha(a){
+  const [c,k]=classe(a);
+  return `<button class="item" data-t="${esc(a.t)}"><span><b>${esc(a.t)}</b> <span class="mu">${esc(a.n)}</span><br><span class="tag ${k}">${c}</span>${noPreco(a)?' <span class="tag ok">No seu preço</span>':""}</span>
+  <span style="text-align:right">${rs(a.preco)}<br><span class="${a.var<0?"no":"ok"}">${pc(a.var)}</span><br><span class="mu">%K sem. ${n(a.semanal.k,1)}${a.antigo?" · dado antigo":""}</span></span></button>`;
+}
+function lista(){
+  const q=busca.trim().toLowerCase();
+  const r=D.ativos.filter(a=>(a.t+" "+a.n).toLowerCase().includes(q)&&(filtro==="todos"||(filtro==="bdr")===a.bdr));
+  document.getElementById("lista").innerHTML=r.map(linha).join("")||'<p class="mu">Nenhum ativo encontrado.</p>';
+}
+function grafico(linhas,datas,min,max,guia){
+  const v=linhas.flatMap(l=>l[0]).filter(x=>x!=null);
+  if(v.length<2)return'<p class="mu">Histórico insuficiente para o gráfico.</p>';
+  min=min??Math.min(...v);max=max??Math.max(...v);if(max===min)max=min+1;
+  const y=x=>(150-(x-min)/(max-min)*140).toFixed(1);
+  const path=(s,cor)=>{let d="",solto=true;s.forEach((x,i)=>{if(x==null){solto=true;return}d+=(solto?"M":"L")+(i/(s.length-1||1)*340+5).toFixed(1)+" "+y(x);solto=false});return`<path d="${d}" fill="none" stroke="${cor}" stroke-width="1.5"/>`};
+  return`<svg viewBox="0 0 350 160">${guia!=null?`<line x1="0" x2="350" y1="${y(guia)}" y2="${y(guia)}" stroke="#ef6b6b" stroke-dasharray="4"/>`:""}${linhas.map(l=>path(l[0],l[1])).join("")}</svg><div class="mu">${datas[0]} a ${datas.at(-1)}</div>`;
+}
+const box=(r,v)=>`<div class="box"><span class="mu">${r}</span><b>${v}</b></div>`;
+function detalhe(a){
+  const b=a[tempo],f=a.fund,[c,k]=classe(a),m=meu[a.t]||{};
+  app.innerHTML=`<button data-voltar>← Voltar</button><h1>${esc(a.t)} · ${esc(a.n)}</h1>
+  <div style="font-size:28px">${rs(a.preco)} <span class="${a.var<0?"no":"ok"}" style="font-size:16px">${pc(a.var)}</span></div>
+  <div class="mu">Último pregão recebido: ${a.data}${a.antigo?" (falha na última atualização)":""} · Yahoo Finance</div>
+  <p><span class="tag ${k}">${c}</span>${noPreco(a)?' <span class="tag ok">No seu preço</span>':""}</p>
+  <div class="grid"><label class="mu">Situação<select id="sit">${["Tenho","Quero comprar","Acompanhar"].map(o=>`<option ${(m.sit||"Acompanhar")===o?"selected":""}>${o}</option>`).join("")}</select></label>
+  <label class="mu" style="grid-column:span 2">Seu preço de entrada (R$)<input id="alvo" type="number" step="0.01" inputmode="decimal" value="${esc(m.alvo)}"></label></div>
+  <h2>Análise técnica</h2>
+  <button data-tempo="semanal" class="${tempo==="semanal"?"on":""}">Semanal</button> <button data-tempo="diario" class="${tempo==="diario"?"on":""}">Diário</button>
+  <div class="mu">${tempo==="semanal"?"Última semana fechada: "+(a.semana||"—"):"Dados de fechamento diário"}</div>
+  <p class="mu">Preço (branco) · MM21 (azul) · MM50 (amarelo) · MM200 (vermelho)</p>
+  ${grafico([[b.preco,"#e8eef5"],[b.serie21,"#5aa9ff"],[b.serie50,"#f2b84b"],[b.serie200,"#ef6b6b"]],b.datas)}
+  <p class="mu">Estocástico lento 14,3,3: %K (azul) · %D (amarelo) · linha 20</p>
+  ${grafico([[b.serieK,"#5aa9ff"],[b.serieD,"#f2b84b"]],b.datas,0,100,20)}
+  <div class="grid" style="margin-top:8px">${box("%K",n(b.k,1))}${box("%D",n(b.d,1))}${box("RSI 14",n(b.rsi,1))}${box("MM21",rs(b.mm21))}${box("MM50",rs(b.mm50))}${box("MM200",rs(b.mm200))}${box("Volume",n(b.vol,0))}${box("Média 20 períodos",n(b.volMedio,0))}${box("Tendência",b.mm200==null?"—":a.preco>b.mm200?"Acima da MM200":"Abaixo da MM200")}</div>
+  <h2>Fundamentos ${f?"· modelo "+f.modelo:""}</h2>
+  ${f?`<div class="grid">${box("Nota",f.score==null?"—":f.score+"/100")}${box("Dados usados",f.cobertura+"%")}${box("Setor",esc(f.setor||"—"))}${box("P/L",n(f.pl,1))}${box("P/VP",n(f.pvp))}${box("EV/EBITDA",n(f.ev,1))}${box("ROE",pc(f.roe))}${box("Margem líquida",pc(f.margem))}${box("Dividend yield 12m",pc(f.dy))}${box("Cresc. receita",pc(f.crescReceita))}${box("Cresc. lucro",pc(f.crescLucro))}${box("Payout",pc(f.payout))}</div>
+  <p class="mu">Nota automática e simplificada, para triagem. Confira os números no RI da empresa. Itens sem dado ficam fora do cálculo.${a.bdr?" Fundamentos da empresa no exterior; preço e gráfico são do BDR, em reais.":""}</p>`:'<p class="mu">Fundamentos indisponíveis nesta atualização.</p>'}`;
+  document.getElementById("sit").onchange=e=>gravar(a.t,"sit",e.target.value);
+  document.getElementById("alvo").onchange=e=>{gravar(a.t,"alvo",e.target.value);detalhe(a)};
+}
+function tela(){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.aba===aba));
+  if(!D)return;
+  if(sel){const a=D.ativos.find(x=>x.t===sel);return detalhe(a)}
+  const topo=`<h1>Invest Watch</h1><div class="mu">Atualizado em ${D.atualizado}${D.falhas.length?" · falhou: "+esc(D.falhas.join(", ")):""}</div>`;
+  if(aba==="carteira"){
+    app.innerHTML=topo+`<input id="q" placeholder="Buscar ticker ou empresa" value="${esc(busca)}">
+    ${[["todos","Todos"],["br","Brasil"],["bdr","BDRs"]].map(f=>`<button data-filtro="${f[0]}" class="${filtro===f[0]?"on":""}">${f[1]}</button>`).join(" ")}<div id="lista"></div>`;
+    document.getElementById("q").oninput=e=>{busca=e.target.value;lista()};lista();
+  }else if(aba==="radar"||aba==="alertas"){
+    const r=D.ativos.filter(a=>aba==="radar"?classe(a)[0]!=="Monitorando"||noPreco(a):a.sinal==="entrada"||a.sinal==="atencao");
+    app.innerHTML=topo+`<h2>${aba==="radar"?"Oportunidades para analisar":"Estocástico semanal: alertas atuais"}</h2>`+(r.map(linha).join("")||'<p class="mu">Nenhum ativo neste critério agora.</p>')+'<p class="mu">Sinais não são ordem de compra.</p>';
+  }else app.innerHTML=topo+`<h2>Como ler</h2>
+    <p><b>Técnica:</b> %K semanal cruzando o %D abaixo de 20, ou saindo da zona abaixo de 20.</p>
+    <p><b>Atenção:</b> %K semanal abaixo de 20, ainda sem confirmação.</p>
+    <p><b>Fundamentos:</b> nota 70 ou mais, com pelo menos 60% dos dados.</p>
+    <p><b>Seu preço:</b> fechamento igual ou abaixo do preço que você definiu. Fica salvo só neste aparelho.</p>
+    <p><b>Novo ativo:</b> edite o arquivo ativos.json no GitHub.</p>
+    <p class="mu">Fonte: Yahoo Finance (não oficial, pode falhar ou atrasar). Atualização após o fechamento.</p>`;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.aba){aba=d.aba;sel=null}else if(d.t){sel=d.t;scrollTo(0,0)}else if("voltar" in d)sel=null;
+  else if(d.filtro)filtro=d.filtro;else if(d.tempo)tempo=d.tempo;else return;
+  tela();
+});
+fetch("dados.json?v="+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j;tela()})
+.catch(()=>{app.innerHTML='<h1>Invest Watch</h1><p>Os dados ainda não foram gerados. Na aba Actions do GitHub, execute "Atualizar dados" e aguarde alguns minutos.</p>'});
+</script>
+</body>
+</html>
