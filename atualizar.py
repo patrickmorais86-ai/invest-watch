@@ -10,7 +10,7 @@ SP = ZoneInfo("America/Sao_Paulo")
 K_BR, G_BR = 0.15, 0.05     # retorno exigido e crescimento dos dividendos (Brasil)
 MARGEM = 0.15               # margem de segurança
 Y_PADRAO = 6.12             # juro Moody's Aaa em 23/12/2026 (%), usado se o FRED falhar
-DY_FII = 0.10               # rendimento anual exigido dos FIIs
+DY_FII, PL_FII, PVP_FII = 0.07, 10, 1.0   # FIIs: dividendos mínimos, P/L e P/VP máximos
 G_EXT = {"MSFT": 12, "AAPL": 8, "NVDA": 15, "V": 10, "AMZN": 12}  # crescimento anual assumido (%)
 
 def teto_brasil(dpa):
@@ -21,11 +21,14 @@ def teto_exterior(lpa, g, y):
     """Graham revisada: LPA x (8,5+2g) x 4,4/Y, com margem de segurança."""
     return None if not lpa or lpa <= 0 else lpa * (8.5 + 2 * g) * 4.4 / y * (1 - MARGEM)
 
-def teto_fii(dpa, vpa=None):
-    """Menor valor entre dividendos 12m / rendimento exigido e o valor patrimonial."""
-    if not dpa or dpa <= 0:
+def teto_fii(dpa, vpa, lpa=None):
+    """Maior preço que atende P/VP, dividendos e P/L (este só quando há dado)."""
+    if not dpa or dpa <= 0 or not vpa or vpa <= 0:
         return None
-    return min(dpa / DY_FII, vpa) if vpa else dpa / DY_FII
+    limites = [vpa * PVP_FII, dpa / DY_FII]
+    if lpa and lpa > 0:
+        limites.append(lpa * PL_FII)
+    return min(limites)
 
 def juro_aaa():
     try:
@@ -198,14 +201,20 @@ def baixar(a, agora, y):
             preco_base = preco_base or r["preco"]
             pagos = div[div.index >= pd.Timestamp.now(tz=div.index.tz) - timedelta(days=365)] if len(div) else div
             dpa = float(pagos.sum()) if len(div) else None
-            vpa = num(info.get("bookValue"))
+            vpa = num(a.get("vpa")) or num(info.get("bookValue"))
             if not vpa or not 0.5 < r["preco"] / vpa < 1.8:  # descarta valor patrimonial implausível
                 vpa = None
+            lpa = num(info.get("trailingEps"))
+            lpa = lpa if lpa and lpa > 0 else None
             r["dpa"], r["dy"] = dpa, (dpa / r["preco"] if dpa else None)
             r["pvp"] = r["preco"] / vpa if vpa else None
-            r["teto"] = teto_fii(dpa, vpa)
+            r["pl"] = r["preco"] / lpa if lpa else None
+            r["teto"] = teto_fii(dpa, vpa, lpa)
             if r["teto"]:
-                r["conta"] = f"FII: menor entre R$ {dpa:.2f} / {DY_FII:.2f}" + (f" e valor patrimonial R$ {vpa:.2f}" if vpa else ". Valor patrimonial indisponível")
+                r["conta"] = f"FII: menor entre valor patrimonial R$ {vpa:.2f} (P/VP 1), R$ {dpa:.2f} / {DY_FII:.2f} (dividendos 7%)" + (
+                    f" e R$ {lpa:.2f} x {PL_FII} (P/L 10)" if lpa else ". P/L sem dado, não verificado")
+            else:
+                r["conta"] = "Falta o valor patrimonial ou o histórico de dividendos na fonte"
         elif "origem" in a:
             lpa, g = num(info.get("trailingEps")), a.get("g", G_EXT.get(a["origem"], 8))
             teto_us = teto_exterior(lpa, g, y)

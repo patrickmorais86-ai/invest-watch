@@ -89,7 +89,7 @@ const box=(r,v,g)=>`<div class="box"><span class="mu">${r}</span><b class="${g?"
 function detalhe(a){
   const b=a[tempo],f=a.fund,s=status(a),m=meu[a.t]||{};
   let fund="";
-  if(tipo(a)==="fii")fund=`<h2>Fundo imobiliário</h2><div class="grid">${box("Dividend yield 12m",pc(a.dy))}${box("Dividendos 12m",rs(a.dpa))}${box("P/VP",n(a.pvp))}</div>`;
+  if(tipo(a)==="fii")fund=`<h2>Fundo imobiliário</h2><div class="grid">${box("Dividend yield 12m",pc(a.dy))}${box("Dividendos 12m",rs(a.dpa))}${box("P/VP",n(a.pvp))}${box("P/L",n(a.pl,1))}</div>`;
   else if(f)fund=`<h2>Fundamentos · modelo ${f.modelo}</h2><div class="grid">${box("Nota",f.score==null?"—":f.score+"/100")}${box("Dados usados",f.cobertura+"%")}${box("Setor",esc(f.setor||"—"))}${box("P/L",n(f.pl,1))}${box("P/VP",n(f.pvp))}${box("EV/EBITDA",n(f.ev,1))}${box("ROE",pc(f.roe))}${box("Margem líquida",pc(f.margem))}${box("Div. yield 12m",pc(f.dy))}${box("Cresc. receita",pc(f.crescReceita))}${box("Cresc. lucro",pc(f.crescLucro))}${box("Payout",pc(f.payout))}</div><p class="mu">Nota automática para triagem. Confira no RI da empresa.</p>`;
   app.innerHTML=`<div class="topo"><button data-voltar>‹ Voltar</button><button data-meu="${esc(a.t)}" class="${tenho(a)?"ok":""}">${tenho(a)?"★ Na carteira":"☆ Adicionar à minha carteira"}</button></div>
   <h2>${esc(a.n)}</h2><h1>${esc(a.t)}</h1>
@@ -129,8 +129,9 @@ function tela(){
     document.getElementById("tp").onchange=e=>document.getElementById("lo").hidden=e.target.value!=="bdr";
   }else app.innerHTML=`<h1>Como funciona</h1>
     <h2>Sinal</h2><p><b class="ok">Ponto de aporte:</b> preço até o máximo e %K semanal abaixo de 20 ou reversão confirmada.</p><p><b class="al">Esperar para aportar:</b> falta uma das condições.</p>
-    <h2>Preço máximo</h2><p><b>Ações Brasil:</b> dividendos 12m × 1,05 ÷ (0,15 − 0,05) × 0,85</p><p><b>BDRs:</b> LPA × (8,5 + 2g) × 4,4 ÷ ${n(D.juro)} × 0,85, convertido para o BDR</p><p><b>FIIs:</b> menor valor entre (dividendos 12m ÷ 0,10) e o valor patrimonial por cota</p><p><b>ETFs:</b> sem cálculo automático</p>
-    <h2>Carteira</h2><p>A marcação "Na carteira" fica salva só neste aparelho e neste navegador.</p>
+    <h2>Preço máximo</h2><p><b>Ações Brasil:</b> dividendos 12m × 1,05 ÷ (0,15 − 0,05) × 0,85</p><p><b>BDRs:</b> LPA × (8,5 + 2g) × 4,4 ÷ ${n(D.juro)} × 0,85, convertido para o BDR</p><p><b>FIIs:</b> P/VP até 1, dividendos de pelo menos 7% e P/L até 10 (quando há dado)</p><p><b>ETFs:</b> sem cálculo automático</p>
+    <h2>Levar a carteira para outro aparelho</h2><p>A carteira fica salva só no aparelho. Copie o código aqui e cole no outro. Não é publicado.</p>
+    <button data-copiar>Copiar código da minha carteira</button><input id="codigo" placeholder="Cole aqui o código" autocapitalize="characters" autocorrect="off"><button data-importar>Importar carteira</button><p id="msg"></p>
     <h2>Dados</h2><p class="mu">Yahoo Finance, gratuito e não oficial. O servidor tenta atualizar a cada 15 minutos no pregão; pode atrasar ou falhar.</p>`;
 }
 document.addEventListener("click",e=>{
@@ -139,6 +140,14 @@ document.addEventListener("click",e=>{
   else if(d.grupo)grupo=d.grupo;else if(d.tempo)tempo=d.tempo;
   else if(d.meu)gravar(d.meu,"sit",(meu[d.meu]||{}).sit==="Tenho"?"Acompanhar":"Tenho");
   else if("recarregar" in d)return carregar();
+  else if("copiar" in d){
+    const c=Object.keys(meu).filter(k=>meu[k].sit==="Tenho").join(","),i=document.getElementById("codigo"),m=document.getElementById("msg");
+    i.value=c;i.select();m.textContent=c?"Código pronto no campo acima.":"Sua carteira está vazia neste aparelho.";
+    if(c&&navigator.clipboard)navigator.clipboard.writeText(c).then(()=>m.textContent="Código copiado.").catch(()=>{});return;
+  }else if("importar" in d){
+    const l=document.getElementById("codigo").value.toUpperCase().match(/[A-Z0-9]{4}\d{1,2}/g)||[];
+    l.forEach(k=>gravar(k,"sit","Tenho"));document.getElementById("msg").textContent=l.length?l.length+" ativos adicionados à carteira.":"Código vazio ou inválido.";return;
+  }
   else if("enviar" in d){
     const v=id=>document.getElementById(id).value.trim().toUpperCase(),t=v("cod"),tp=document.getElementById("tp").value,o=v("ori");
     if(!/^[A-Z0-9]{4}\d{1,2}$/.test(t)||(tp==="bdr"&&!/^[A-Z.\-]{1,8}$/.test(o))){document.getElementById("erro").textContent="Confira os códigos.";return}
