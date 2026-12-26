@@ -262,6 +262,24 @@ def alertar(ativos):
             github("POST", f"/issues/{n}/comments", {"body": "Esperar para aportar. " + texto})
             github("PATCH", f"/issues/{n}", {"state": "closed"})
 
+def alertar_swing(ativos):
+    """Swing: avisa quando o %K semanal fica abaixo de 20 (entrada) ou acima de 70 (saída)."""
+    if not os.environ.get("GITHUB_TOKEN"):
+        return
+    abertos = {i["title"]: i["number"] for i in github("GET", "/issues?state=open&per_page=100")}
+    dono = os.environ["GITHUB_REPOSITORY"].split("/")[0]
+    for a in ativos:
+        k = a.get("semanal", {}).get("k")
+        if a.get("antigo") or k is None or a.get("tipo") == "fii":
+            continue
+        for nome, ativo in (("entrada", k < 20), ("saída", k > 70)):
+            titulo = f"Swing {nome}: {a['t']}"
+            if ativo and titulo not in abertos:
+                github("POST", "/issues", {"title": titulo, "body":
+                    f"@{dono} {a['t']}: %K semanal {k:.1f}, preço R$ {a['preco']:.2f}. Confira antes de operar."})
+            elif not ativo and titulo in abertos:
+                github("PATCH", f"/issues/{abertos[titulo]}", {"state": "closed"})
+
 def pedidos():
     """Pedidos abertos pelo dono do repositório: 'Adicionar: XXXX3' ou 'Remover: XXXX3'."""
     if not os.environ.get("GITHUB_TOKEN"):
@@ -331,6 +349,7 @@ def main():
                   f, ensure_ascii=False, allow_nan=False)
     try:
         alertar(saida)
+        alertar_swing(saida)
     except Exception as e:
         print("Alertas não enviados:", e)
     if fila:
