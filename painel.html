@@ -956,10 +956,9 @@ function render(){
     {id:'fiis', label:'FIIs', icon: ic.home},
     {id:'tesouro', label:'Tesouro Direto', icon: ic.landmark},
     {id:'rendafixa', label:'Renda Fixa', icon: ic.percent},
-    {id:'alocacao', label:'Alocação', icon: ic.donut},
+    {id:'estrategia', label:'Pesos', icon: ic.donut},
     {id:'metaaporte', label:'Meta de Aporte', icon: ic.sliders},
     {id:'dividendos', label:'Dividendos', icon: ic.calendar},
-    {id:'aporte', label:'Aporte', icon: ic.coins},
     {id:'config', label:'Config', icon: ic.gear},
   ];
 
@@ -1018,7 +1017,7 @@ function render(){
     </div>
   `;
 
-  root.insertAdjacentHTML('beforeend', `<div class="baixo">${[['dashboard','Resumo'],['analista','Analista'],['ativos','Carteira'],['aporte','Aporte']].map(([i,l])=>`<button data-tab="${i}" class="${activeTab===i?'on':''}">${l}</button>`).join('')}<button id="menuBtn">Menu</button></div>`);
+  root.insertAdjacentHTML('beforeend', `<div class="baixo">${[['dashboard','Resumo'],['analista','Analista'],['ativos','Carteira'],['estrategia','Pesos']].map(([i,l])=>`<button data-tab="${i}" class="${activeTab===i?'on':''}">${l}</button>`).join('')}<button id="menuBtn">Menu</button></div>`);
   document.getElementById('menuBtn').onclick = () => { root.querySelector('.mobilebar').classList.toggle('menuaberto'); scrollTo(0,0); };
   root.querySelector('.mobiletabs').insertAdjacentHTML('beforeend', '<a class="btn btn-ghost" href="index.html">Invest Watch</a><a class="btn btn-ghost" href="swing.html">Swing Watch</a>');
   root.querySelector('.sidebar .nav').insertAdjacentHTML('beforeend', '<a class="nav-item" href="index.html">↗ Invest Watch</a><a class="nav-item" href="swing.html">↗ Swing Watch</a>');
@@ -1033,7 +1032,8 @@ function render(){
 
 function renderTabContent(){
   const el = document.getElementById('tabContent');
-  if(activeTab==='dashboard') el.innerHTML = dashboardHTML();
+  if(activeTab==='estrategia') el.innerHTML = estrategiaHTML();
+  else if(activeTab==='dashboard') el.innerHTML = dashboardHTML();
   else if(activeTab==='analista') el.innerHTML = analistaHTML();
   else if(activeTab==='patrimonio') el.innerHTML = patrimonioHTML();
   else if(activeTab==='ativos') el.innerHTML = ativosHTML();
@@ -1051,6 +1051,7 @@ function renderTabContent(){
   else el.innerHTML = configHTML();
   el.classList.add('panel');
 
+  if(activeTab==='estrategia' && state.assets.length) ligarEstrategia();
   if(activeTab==='ativos') bindAtivosEvents();
   if(activeTab==='analista' && state.assets.length){ bindAnalistaEvents(); ligarAnalista(); }
   if(activeTab==='transacoes') bindTransacoesEvents();
@@ -2479,6 +2480,70 @@ function rotular(){
 }
 new MutationObserver(rotular).observe(document.getElementById('root'), {childList:true, subtree:true});
 
+/* ================= estratégia de pesos ================= */
+const CLASSES = [['br','Ações Brasil'],['ext','Exterior (BDRs e ETFs)'],['fii','FIIs'],['rf','Renda fixa']];
+const MODELOS = {agressivo:{br:35,ext:40,fii:15,rf:10}, equilibrado:{br:30,ext:30,fii:20,rf:20}};
+const NIVEIS = [[10,'Núcleo'],[3,'Alta'],[2,'Média'],[1,'Baixa'],[0,'Zerar']];
+const NIVEL_INICIAL = {WRLD11:10, IVVB11:10, BBSE3:3, ITUB4:3, ITSA4:3, WEGE3:3, MSFT34:3, VISA34:3, BTLG11:3, KNCR11:3,
+  KLBN11:1, AMZO34:1, M2ST34:1, S2HO34:1, SNEL11:1, VGHF11:1, KLBN4:0};
+function estrategia(){
+  if(!state.estrategia) state.estrategia = {classes:{...MODELOS.agressivo}, niveis:{}};
+  return state.estrategia;
+}
+function classeDe(a){
+  if(['WRLD11','IVVB11'].includes((a.ticker||'').toUpperCase())) return 'ext';
+  const g = classGroup(a.class,a.ticker,a.currency);
+  return g==='acao_br'?'br':(g==='bdr'||g==='acao_estrangeira')?'ext':g==='fii'?'fii':'rf';
+}
+const chave = a => (a.ticker || a.name).toUpperCase();
+const nivelDe = a => estrategia().niveis[chave(a)] ?? NIVEL_INICIAL[chave(a)] ?? 2;
+function pesosSugeridos(){
+  const e = estrategia(), r = {};
+  CLASSES.forEach(([c])=>{
+    const l = state.assets.filter(a=>classeDe(a)===c), s = l.reduce((x,a)=>x+nivelDe(a),0);
+    l.forEach(a=>{ r[a.id] = s>0 ? e.classes[c]*nivelDe(a)/s : 0; });
+  });
+  return r;
+}
+function estrategiaHTML(){
+  if(!state.assets.length) return `<div class="card">Restaure seu backup em <b>Config</b> para montar os pesos.</div>`;
+  const e = estrategia(), tv = totalValue(), p = pesosSugeridos();
+  const soma = CLASSES.reduce((s,[c])=>s+(+e.classes[c]||0),0);
+  const ok = Math.abs(soma-100)<0.01;
+  const vazias = CLASSES.filter(([c])=>e.classes[c]>0 && !state.assets.some(a=>classeDe(a)===c && nivelDe(a)>0));
+  const campo = 'style="background:var(--raised);color:var(--hi);border:1px solid var(--borderSoft);border-radius:8px;padding:8px;width:92px"';
+  return `
+  <div class="card mb4"><div class="section-title">1. Quanto em cada classe</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn btn-ghost" data-modelo="agressivo">Agressivo 35/40/15/10</button><button class="btn btn-ghost" data-modelo="equilibrado">Equilibrado 30/30/20/20</button></div>
+    ${CLASSES.map(([c,n])=>{const atual=tv>0?state.assets.filter(a=>classeDe(a)===c).reduce((s,a)=>s+assetValue(a),0)/tv*100:0;
+      return `<div class="alloc-row"><span>${n}<br><small style="color:var(--low)">hoje ${fmtPct(atual)}</small></span><span><input type="number" inputmode="decimal" min="0" max="100" data-classe="${c}" value="${e.classes[c]}" ${campo}> %</span></div>`}).join('')}
+    <p style="color:${ok?'var(--green)':'var(--amber)'}">Soma: ${fmtPct(soma)}${ok?'':' · precisa dar 100%'}</p>
+    ${vazias.length?`<p style="color:var(--amber)">Sem ativo em: ${vazias.map(x=>x[1]).join(', ')}. Cadastre um ativo ou zere a classe.</p>`:''}</div>
+  <div class="card mb4"><div class="section-title">2. Peso de cada ativo</div>
+    <p class="footnote" style="text-align:left">Mude a convicção e o peso é recalculado. Diferença positiva: falta comprar. Negativa: está acima.</p>
+    ${CLASSES.map(([c,n])=>{const l=state.assets.filter(a=>classeDe(a)===c).sort((a,b)=>p[b.id]-p[a.id]); if(!l.length) return '';
+      return `<div class="field-label" style="margin:14px 0 4px">${n}</div>`+l.map(a=>{const atual=tv>0?assetValue(a)/tv*100:0, dif=p[a.id]/100*tv-assetValue(a);
+        return `<div class="alloc-row" style="gap:8px"><span style="min-width:0;overflow-wrap:anywhere"><b>${escapeHtml(a.ticker||a.name)}</b><br><small style="color:var(--low)">${fmtPct(atual)} → <b style="color:var(--brand)">${fmtPct(p[a.id])}</b> · <span style="color:${dif>=0?'var(--green)':'var(--amber)'}">${dif>=0?'+':''}${fmtBRLShort(dif)}</span></small></span>
+        <select data-nivel="${escapeAttr(chave(a))}" ${campo}>${NIVEIS.map(([v,t])=>`<option value="${v}" ${nivelDe(a)===v?'selected':''}>${t}</option>`).join('')}</select></div>`}).join('')}).join('')}
+    <button class="btn btn-primary" id="aplicarPesos" style="margin-top:14px" ${ok&&!vazias.length?'':'disabled'}>Usar estes pesos como meu alvo</button>
+    <div id="pesosStatus" style="margin-top:8px;color:var(--green)"></div></div>
+  <p class="footnote">Rebalanceie de preferência direcionando os aportes, sem vender só por causa do peso: vender pode gerar imposto e custos.</p>`;
+}
+function ligarEstrategia(){
+  const e = estrategia(), redesenhar = ()=>{ save(); const y=scrollY; renderTabContent(); scrollTo(0,y); };
+  document.querySelectorAll('[data-modelo]').forEach(b=>b.onclick=()=>{ e.classes={...MODELOS[b.dataset.modelo]}; redesenhar(); });
+  document.querySelectorAll('[data-classe]').forEach(i=>i.onchange=()=>{ e.classes[i.dataset.classe]=Math.min(100,Math.max(0,parseFloat(i.value)||0)); redesenhar(); });
+  document.querySelectorAll('[data-nivel]').forEach(s=>s.onchange=()=>{ e.niveis[s.dataset.nivel]=+s.value; redesenhar(); });
+  const b = document.getElementById('aplicarPesos');
+  if(b) b.onclick = ()=>{
+    if(!confirm('Substituir os alvos atuais de todos os ativos por estes pesos?')) return;
+    const p = pesosSugeridos(), g = {};
+    Object.keys(GROUP_LABELS).forEach(k=>g[k]=0);
+    state.assets.forEach(a=>{ a.target = Math.round(p[a.id]*100)/100; g[classGroup(a.class,a.ticker,a.currency)] += a.target; });
+    state.groupTargets = g; registrarCalls(); save(); render();
+    document.getElementById('pesosStatus').textContent = 'Alvos atualizados. O Analista já usa os novos pesos.';
+  };
+}
 /* ---------------- init ---------------- */
 load();
 render();
