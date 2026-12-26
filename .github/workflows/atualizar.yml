@@ -2,6 +2,7 @@ name: Atualizar dados
 on:
   workflow_dispatch:
   schedule:
+    - cron: "7,37 13-20 * * 1-5"
     - cron: "30 22 * * 1-5"
     - cron: "0 12 * * 6"
   push:
