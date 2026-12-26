@@ -6,6 +6,47 @@ import pandas as pd
 
 SP = ZoneInfo("America/Sao_Paulo")
 
+# Premissas do preço máximo (podem ser alteradas aqui)
+K_BR, G_BR = 0.15, 0.05     # retorno exigido e crescimento dos dividendos (Brasil)
+MARGEM = 0.15               # margem de segurança
+Y_PADRAO = 6.12             # juro Moody's Aaa em 23/12/2026 (%), usado se o FRED falhar
+G_EXT = {"AAPL": 8, "NVDA": 15, "V": 10, "AMZN": 12}  # crescimento anual assumido (%)
+
+def teto_brasil(dpa):
+    """Gordon: D x (1+g) / (k-g), com margem de segurança."""
+    return None if not dpa or dpa <= 0 else dpa * (1 + G_BR) / (K_BR - G_BR) * (1 - MARGEM)
+
+def teto_exterior(lpa, g, y):
+    """Graham revisada: LPA x (8,5+2g) x 4,4/Y, com margem de segurança."""
+    return None if not lpa or lpa <= 0 else lpa * (8.5 + 2 * g) * 4.4 / y * (1 - MARGEM)
+
+def juro_aaa():
+    try:
+        with urllib.request.urlopen("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DAAA", timeout=20) as r:
+            linhas = r.read().decode().strip().splitlines()[1:]
+        for linha in reversed(linhas):
+            data, v = linha.split(",")[:2]
+            if num(v) and 2 < float(v) < 12:
+                return float(v), data
+    except Exception as e:
+        print("FRED indisponível:", e)
+    return Y_PADRAO, "2026-12-23"
+
+def avaliar(r):
+    """Ponto de aporte = preço até o máximo E estocástico semanal abaixo de 20 ou reversão."""
+    teto = r.get("teto")
+    barato = teto is not None and r["preco"] <= teto
+    tecnico = r["sinal"] in ("entrada", "atencao")
+    if teto is None:
+        motivo = "sem dados para calcular o preço máximo"
+    elif not barato:
+        motivo = "preço acima do máximo"
+    elif not tecnico:
+        motivo = "preço bom, mas sem sinal do estocástico semanal"
+    else:
+        motivo = "preço até o máximo e " + ("reversão confirmada" if r["sinal"] == "entrada" else "estocástico semanal abaixo de 20")
+    r["aporte"], r["motivo"] = barato and tecnico, motivo
+
 def num(x):
     try:
         x = float(x)
@@ -47,7 +88,8 @@ def bloco(df):
         "mm21": u(medias[21]), "mm50": u(medias[50]), "mm200": u(medias[200]),
         "vol": u(df.Volume), "volMedio": num(df.Volume.tail(20).mean()),
         "datas": [i.strftime("%d/%m/%y") for i in df.index[-120:]],
-        "preco": serie(df.Close), "serie21": serie(medias[21]), "serie50": serie(medias[50]),
+        "candles": [[round(float(x), 2) for x in v] for v in df[["Open", "High", "Low", "Close"]].tail(120).values],
+        "serie21": serie(medias[21]), "serie50": serie(medias[50]),
         "serie200": serie(medias[200]), "serieK": serie(k), "serieD": serie(d),
     }
 
@@ -114,7 +156,7 @@ def fundamentos(i, dy, exterior):
         "crescReceita": rec, "crescLucro": luc, "dy": dy, "payout": payout,
     }
 
-def baixar(a, agora):
+def baixar(a, agora, y):
     import yfinance as yf
     acao = yf.Ticker(a["t"] + ".SA")
     df = acao.history(period="7y", auto_adjust=False).dropna(subset=["Open", "High", "Low", "Close"])
@@ -128,7 +170,7 @@ def baixar(a, agora):
         "var": float(df.Close.iloc[-1] / df.Close.iloc[-2] - 1) if len(df) > 1 else None,
         "diario": bloco(df), "semanal": bloco(w), "sinal": sinal(w),
         "semana": w.index[-1].strftime("%d/%m/%Y") if len(w) else None,
-        "fund": None,
+        "fund": None, "teto": None, "conta": None,
     }
     try:  # falha nos fundamentos não derruba o preço
         base = yf.Ticker(a["origem"]) if "origem" in a else acao
@@ -139,8 +181,25 @@ def baixar(a, agora):
         if preco_base:
             dy = float(div[div.index >= pd.Timestamp.now(tz=div.index.tz) - timedelta(days=365)].sum()) / preco_base if len(div) else 0.0
         r["fund"] = fundamentos(info, dy, "origem" in a)
+        if "origem" in a:
+            lpa, g = num(info.get("trailingEps")), a.get("g", G_EXT.get(a["origem"], 8))
+            teto_us = teto_exterior(lpa, g, y)
+            if teto_us and preco_base:  # converte pela relação entre o BDR e a ação original
+                r["teto"] = r["preco"] * teto_us / preco_base
+                r["conta"] = f"Graham: LPA US$ {lpa:.2f} x (8,5 + 2x{g}) x 4,4 / {y:.2f} x {1-MARGEM:.2f} = US$ {teto_us:.2f}, convertido para o BDR"
+        elif dy:
+            dpa = dy * preco_base
+            r["teto"] = teto_brasil(dpa)
+            r["conta"] = f"Gordon: R$ {dpa:.2f} x {1+G_BR:.2f} / ({K_BR:.2f} - {G_BR:.2f}) x {1-MARGEM:.2f}"
+            if dy < 0.04:
+                r["conta"] += ". Atenção: paga poucos dividendos, o modelo tende a subestimar"
+            elif dy > 0.10:
+                r["conta"] += ". Atenção: dividendos muito altos podem não se repetir"
     except Exception as e:
         print("Fundamentos", a["t"], e)
+    if a.get("teto"):  # preço máximo definido manualmente em ativos.json
+        r["teto"], r["conta"] = float(a["teto"]), "Definido manualmente em ativos.json"
+    avaliar(r)
     return r
 
 def github(metodo, caminho, corpo=None):
@@ -152,20 +211,22 @@ def github(metodo, caminho, corpo=None):
         return json.load(resp)
 
 def alertar(ativos):
+    """Abre um aviso ao entrar no ponto de aporte; comenta e fecha ao sair."""
     if not os.environ.get("GITHUB_TOKEN"):
         return
-    existentes = {i["title"] for i in github("GET", "/issues?state=all&per_page=100")}
+    abertos = {i["title"]: i["number"] for i in github("GET", "/issues?state=open&per_page=100")}
     dono = os.environ["GITHUB_REPOSITORY"].split("/")[0]
     for a in ativos:
-        k = a["semanal"]["k"]
-        if a.get("antigo") or k is None or a["sinal"] not in ("atencao", "entrada"):
+        if a.get("antigo") or a.get("teto") is None:
             continue
-        tipo = "Sinal confirmado" if a["sinal"] == "entrada" else "Atenção"
-        titulo = f"{tipo}: {a['t']} na semana de {a['semana']}"
-        if titulo not in existentes:
-            github("POST", "/issues", {"title": titulo, "body":
-                f"@{dono} Estocástico lento semanal de {a['t']}: %K {k:.1f}. "
-                "Não é ordem de compra: confira os fundamentos e o preço."})
+        titulo = f"Ponto de aporte: {a['t']}"
+        texto = f"@{dono} {a['t']}: preço R$ {a['preco']:.2f}, máximo R$ {a['teto']:.2f}. {a['motivo'].capitalize()}."
+        if a["aporte"] and titulo not in abertos:
+            github("POST", "/issues", {"title": titulo, "body": texto + " Não é ordem de compra: confira antes."})
+        elif not a["aporte"] and titulo in abertos:
+            n = abertos[titulo]
+            github("POST", f"/issues/{n}/comments", {"body": "Esperar para aportar. " + texto})
+            github("PATCH", f"/issues/{n}", {"state": "closed"})
 
 def main():
     agora = datetime.now(SP)
@@ -175,9 +236,10 @@ def main():
     except (OSError, ValueError, KeyError):
         antigos = {}
     saida, falhas = [], []
+    y, y_data = juro_aaa()
     for a in lista:
         try:
-            saida.append(baixar(a, agora))
+            saida.append(baixar(a, agora, y))
         except Exception as e:
             print("ERRO", a["t"], e)
             falhas.append(a["t"])
@@ -186,7 +248,7 @@ def main():
     if len(falhas) == len(lista):
         sys.exit("Nenhum ativo atualizado. dados.json não foi alterado.")
     with open("dados.json", "w", encoding="utf-8") as f:
-        json.dump({"atualizado": agora.strftime("%d/%m/%Y %H:%M"), "falhas": falhas, "ativos": saida},
+        json.dump({"atualizado": agora.strftime("%d/%m/%Y %H:%M"), "falhas": falhas, "juro": y, "juroData": y_data, "ativos": saida},
                   f, ensure_ascii=False, allow_nan=False)
     try:
         alertar(saida)
