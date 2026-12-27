@@ -42,6 +42,28 @@ def juro_aaa():
         print("FRED indisponível:", e)
     return Y_PADRAO, "2026-12-23"
 
+def ressalvas(r):
+    """Sinais nos números de que a queda pode ter motivo além do gráfico."""
+    s, f = [], r.get("fund") or {}
+    velas = (r.get("semanal") or {}).get("candles") or []
+    if velas:
+        topo = max(v[1] for v in velas[-52:])
+        if topo and r["preco"] <= topo * 0.75:
+            s.append(f"caiu {1 - r['preco'] / topo:.0%} desde a máxima de 52 semanas")
+    mm = (r.get("diario") or {}).get("mm200")
+    if mm and r["preco"] < mm:
+        s.append("está abaixo da média de 200 dias")
+    testes = [("crescLucro", lambda v: v < -0.10, "lucro em queda"), ("crescReceita", lambda v: v < -0.05, "receita em queda"),
+              ("margem", lambda v: v < 0, "prejuízo"), ("payout", lambda v: v > 1, "distribui mais do que lucra"),
+              ("divida", lambda v: v > 200, "dívida alta"), ("score", lambda v: v < 60, "nota de fundamentos baixa")]
+    s += [texto for campo, ruim, texto in testes if f.get(campo) is not None and ruim(f[campo])]
+    if r.get("tipo") == "fii":
+        if r.get("pvp") and r["pvp"] < 0.8:
+            s.append("desconto grande sobre o patrimônio")
+        if r.get("dy") and r["dy"] > 0.15:
+            s.append("rendimento alto demais, pode não se repetir")
+    return s
+
 def avaliar(r):
     """Ponto de aporte = preço até o máximo E estocástico semanal abaixo de 20 ou reversão."""
     teto = r.get("teto")
@@ -55,6 +77,9 @@ def avaliar(r):
         motivo = "preço bom, mas sem sinal do estocástico semanal"
     else:
         motivo = "preço até o máximo e " + ("reversão confirmada" if r["sinal"] == "entrada" else "estocástico semanal abaixo de 20")
+    r["ressalvas"] = ressalvas(r)
+    if barato and tecnico and r["ressalvas"]:
+        motivo = "compra com ressalvas: " + ", ".join(r["ressalvas"]) + ". Veja o motivo da queda antes"
     r["aporte"], r["motivo"] = barato and tecnico, motivo
 
 def num(x):
@@ -163,7 +188,7 @@ def fundamentos(i, dy, exterior):
         "score": round(total / peso) if peso else None, "cobertura": peso,
         "modelo": "Exterior" if exterior else "Brasil", "setor": i.get("sector"),
         "pl": pl, "pvp": pvp, "ev": None if fin else ev, "roe": roe, "margem": margem,
-        "crescReceita": rec, "crescLucro": luc, "dy": dy, "payout": payout,
+        "crescReceita": rec, "crescLucro": luc, "dy": dy, "payout": payout, "divida": None if fin else divida,
     }
 
 def baixar(a, agora, y):
@@ -254,7 +279,7 @@ def alertar(ativos):
         if a.get("antigo") or a.get("teto") is None:
             continue
         titulo = f"Ponto de aporte: {a['t']}"
-        texto = f"@{dono} {a['t']}: preço R$ {a['preco']:.2f}, máximo R$ {a['teto']:.2f}. {a['motivo'].capitalize()}."
+        texto = f"@{dono} {a['t']}: preço R$ {a['preco']:.2f}, máximo R$ {a['teto']:.2f}. {a['motivo'][:1].upper() + a['motivo'][1:]}."
         if a["aporte"] and titulo not in abertos:
             github("POST", "/issues", {"title": titulo, "body": texto + " Não é ordem de compra: confira antes."})
         elif not a["aporte"] and titulo in abertos:

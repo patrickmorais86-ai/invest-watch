@@ -2344,7 +2344,7 @@ function applyAllocation(){
 }
 
 /* ================= dados do Invest Watch + analista por regras ================= */
-let IW = null, aporteMes = 500;
+let IW = null, MACRO = null, aporteMes = 500;
 const iwDe = a => (a.currency!=='USD' && a.ticker && IW) ? IW.ativos.find(x=>x.t===a.ticker.toUpperCase()) : null;
 function aplicarDados(){
   state.assets.forEach(a=>{
@@ -2357,6 +2357,7 @@ function aplicarDados(){
   lastPriceSync = IW.atualizado;
 }
 async function carregarIW(){
+  try{ const m = await fetch('macro.json?v='+Date.now(), {cache:'no-store'}); if(m.ok) MACRO = await m.json(); }catch(e){}
   try{
     const r = await fetch('dados.json?v='+Date.now(), {cache:'no-store'});
     if(!r.ok) return false;
@@ -2402,6 +2403,15 @@ function chamada(a){
     else if(barato){ call='AGUARDAR SINAL'; cor=C.info; invalida='Vira compra com %K semanal abaixo de 20 ou reversão.'; }
     else { call='MANTER / ESPERAR'; cor=C.mid; invalida=`Nova compra só até ${fmtBRL(d.teto)}.`; }
   }
+  const alertas = [...(d.ressalvas||[])];
+  const ticker = a.ticker.toUpperCase();
+  ((MACRO && MACRO.alertas) || []).forEach(x=>{ if(x.ativos.includes(ticker)) alertas.push(x.texto); });
+  const visao = MACRO && MACRO.classes[classeDe(a)];
+  if(visao) motivos.push(`Macro: ${visao.visao}. ${visao.texto}`);
+  if(alertas.length){
+    motivos.push('Ressalvas: ' + alertas.join('; ') + '.');
+    if(call==='COMPRA'){ call='COMPRA COM RESSALVAS'; cor=C.amber; }
+  }
   return {call, cor, peso, motivos, invalida, suporte, resistencia, d};
 }
 function registrarCalls(){
@@ -2415,23 +2425,30 @@ function registrarCalls(){
 }
 function planoAporte(valor){
   const tv = totalValue() + valor;
-  const cands = state.assets.map(a=>({a, c:chamada(a)}))
-    .filter(x=>x.c.call==='COMPRA')
-    .map(x=>({...x, falta: x.a.target>0 ? x.a.target/100*tv - assetValue(x.a) : 0}))
-    .filter(x=>x.falta>0).sort((x,y)=>y.falta-x.falta);
-  let resto = valor; const plano = [];
-  for(const x of cands){
-    if(plano.length===3) break;
-    const q = Math.floor(Math.min(resto, x.falta) / x.c.d.preco);
-    if(q<1) continue;
-    plano.push({t:x.a.ticker, q, v:q*x.c.d.preco}); resto -= q*x.c.d.preco;
+  const c = state.assets.map(a=>({a, c:chamada(a)}))
+    .filter(x=>x.c.call.startsWith('COMPRA'))
+    .map(x=>({t:x.a.ticker, preco:x.c.d.preco, parte: x.c.call==='COMPRA'?1:0.5, falta: x.a.target>0 ? x.a.target/100*tv - assetValue(x.a) : 0, q:0, v:0}))
+    .filter(x=>x.preco>0 && x.falta>=x.preco).sort((x,y)=>y.parte-x.parte || y.falta-x.falta).slice(0,4);
+  let resto = valor;
+  /* compra uma unidade por vez para quem recebeu menos, assim o valor fica dividido */
+  for(;;){
+    const x = c.filter(x=>x.preco<=resto && x.v+x.preco<=x.falta).sort((x,y)=>(x.v+x.preco)/x.parte-(y.v+y.preco)/y.parte)[0];
+    if(!x) break;
+    x.q++; x.v+=x.preco; resto-=x.preco;
   }
-  return {plano, resto};
+  return {plano:c.filter(x=>x.q>0), resto};
+}
+function macroHTML(){
+  if(!MACRO) return '<div class="card mb4">Cenário macro não carregado. Envie o arquivo macro.json ao repositório.</div>';
+  const velho = (Date.now()-new Date(MACRO.data+'T12:00:00'))/864e5 > 45;
+  return `<div class="card mb4"><div class="section-title">Cenário macro de ${MACRO.data.split('-').reverse().join('/')}</div>
+    ${velho?'<p style="color:var(--amber)">Desatualizado: peça uma nova análise do cenário.</p>':''}
+    ${CLASSES.map(([c,n])=>{const v=MACRO.classes[c];return v?`<div class="alloc-row" style="display:block"><b>${n}: ${escapeHtml(v.visao)}</b><br><small style="color:var(--mid)">${escapeHtml(v.texto)}</small></div>`:''}).join('')}</div>`;
 }
 function analistaHTML(){
   const tv = totalValue();
   if(!state.assets.length) return `<div class="card">Sua carteira está vazia neste endereço. Abra <b>Config</b> e restaure o backup do painel antigo.</div>`;
-  const ordem = ['COMPRA','AVALIAR REDUÇÃO','REVISAR TESE','AGUARDAR SINAL','NÃO APORTAR','MANTER / ESPERAR','MANTER','SEM DADOS'];
+  const ordem = ['COMPRA','COMPRA COM RESSALVAS','AVALIAR REDUÇÃO','REVISAR TESE','AGUARDAR SINAL','NÃO APORTAR','MANTER / ESPERAR','MANTER','SEM DADOS'];
   const lista = state.assets.filter(a=>a.ticker && a.currency!=='USD').map(a=>({a,c:chamada(a)})).sort((x,y)=>ordem.indexOf(x.c.call)-ordem.indexOf(y.c.call));
   const pesos = state.assets.map(a=>tv>0?assetValue(a)/tv*100:0).sort((a,b)=>b-a);
   const soma = gs => state.assets.filter(a=>gs.includes(classGroup(a.class,a.ticker,a.currency))).reduce((s,a)=>s+assetValue(a),0);
@@ -2443,7 +2460,9 @@ function analistaHTML(){
     <p class="footnote" style="text-align:left;margin:0 0 12px;">${IW?'Dados de '+escapeHtml(IW.atualizado)+' (Yahoo Finance, com atraso).':'<b style="color:var(--amber)">Sem dados do Invest Watch: as chamadas não estão disponíveis.</b>'} Chamadas geradas por regras fixas, não por previsão.</p>
     <div class="section-title">Diagnóstico da carteira</div>
     <div class="kpi-grid mb4">${kpi('Maior posição',fmtPct(pesos[0]||0))}${kpi('5 maiores',fmtPct(pesos.slice(0,5).reduce((s,x)=>s+x,0)))}${kpi('Exterior',fmtPct(tv>0?ext/tv*100:0))}${kpi('Se a renda variável cair 30%',fmtBRLShort(-rv*0.3))}</div>
+    ${macroHTML()}
     <div class="card mb4"><div class="section-title">Onde colocar o próximo aporte</div>
+      <p class="footnote" style="text-align:left">Divide por igual entre as compras. Compra com ressalvas recebe metade. Nenhuma passa do peso-alvo.</p>
       <div class="field-box"><span>R$</span><input type="number" inputmode="decimal" id="aporteMes" value="${aporteMes}"></div>
       ${plano.map(p=>`<div class="alloc-row"><b>${escapeHtml(p.t)}</b><span class="mono">${p.q} × · ${fmtBRL(p.v)}</span></div>`).join('')}
       <div class="alloc-row"><span>${plano.length?'Sobra em caixa':'Nenhuma compra atende preço, momento e alvo. Manter em caixa'}</span><span class="mono">${fmtBRL(resto)}</span></div></div>
@@ -2451,6 +2470,7 @@ function analistaHTML(){
     ${lista.map(({a,c})=>`<details><summary><span><b style="color:var(--hi)">${escapeHtml(a.ticker)}</b> · ${fmtPct(c.peso)}</span><span class="desvio-pill" style="color:${c.cor};border:1px solid ${c.cor}">${c.call}</span></summary>
       <div class="method-body">${c.motivos.map(m=>`<div>${escapeHtml(m)}</div>`).join('')}
       ${c.suporte!=null?`<div>Suporte ${fmtBRL(c.suporte)} · Resistência ${fmtBRL(c.resistencia)} (26 semanas).</div>`:''}
+      <div><a href="https://news.google.com/search?hl=pt-BR&gl=BR&q=${encodeURIComponent(a.ticker)}" target="_blank" rel="noopener" style="color:var(--info)">Ver notícias de ${escapeHtml(a.ticker)}</a></div>
       ${c.invalida?`<div><strong>Condição:</strong> ${escapeHtml(c.invalida)}</div>`:''}</div></details>`).join('')}
     <div class="card mb4"><div class="section-title">Histórico de chamadas</div>
       ${hist.map(h=>{const at=IW&&IW.ativos.find(x=>x.t===h.t);const v=at?(at.preco/h.preco-1)*100:null;return `<div class="move-item"><span>${h.date.split('-').reverse().join('/')} · <b>${escapeHtml(h.t)}</b> · ${escapeHtml(h.call)}</span><span class="mono">${fmtBRL(h.preco)}${v==null?'':` → ${v>=0?'+':''}${v.toFixed(1)}%`}</span></div>`}).join('')||'<p class="footnote">Ainda sem registros.</p>'}</div>

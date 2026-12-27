@@ -1,0 +1,42 @@
+{
+ "data": "2026-12-26",
+ "classes": {
+  "br": {
+   "visao": "Cautela",
+   "texto": "Selic em 13,75%, inflação projetada acima da meta e PIB de 2027 previsto em 0,71%. Cuidado com setores que dependem de crédito."
+  },
+  "ext": {
+   "visao": "Cautela",
+   "texto": "O Fed subiu os juros para 4,00%–4,25% e projeta novas altas. Tecnologia e IA passaram por forte venda em novembro."
+  },
+  "fii": {
+   "visao": "Neutro",
+   "texto": "Juro alto compete com os fundos. Priorize qualidade e rendimento sustentável."
+  },
+  "rf": {
+   "visao": "Favorável",
+   "texto": "Selic de 13,75% mantém a renda fixa competitiva."
+  }
+ },
+ "alertas": [
+  {
+   "ativos": [
+    "NVDC34",
+    "MSFT34",
+    "AMZO34",
+    "AAPL34"
+   ],
+   "texto": "risco de correção em empresas ligadas a inteligência artificial"
+  },
+  {
+   "ativos": [
+    "M2ST34"
+   ],
+   "texto": "depende muito do preço do bitcoin, risco elevado"
+  }
+ ],
+ "fontes": [
+  "https://www.paulogala.com.br/copom-mantem-selic-13-75-dezembro-2026/",
+  "https://www.chase.com/personal/investments/learning-and-insights/article/december-2026-federal-reserve-raises-rates-25-basis-points"
+ ]
+}
